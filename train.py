@@ -28,6 +28,7 @@ N_CLUSTERS = 10              # K for K-Means (try 3–10)
 #            total_realized_profit, active_orders, closed_orders
 FEATURES = [
     "volume_per_order",
+    "total_volume",
 ]
 
 # Which features to log1p-transform before scaling (right-skewed distributions)
