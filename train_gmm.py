@@ -41,9 +41,6 @@ FEATURES = [
     "recency_days",
     "log_avg_trade_size",
     "futures_ratio",
-    "maker_ratio",
-    "unique_symbols",
-    "tenure_days",
 ]
 
 # Features to apply additional log1p transform before StandardScaler
