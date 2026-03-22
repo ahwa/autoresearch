@@ -39,7 +39,6 @@ GMM_MAX_ITER = 200
 #            recency_days, tenure_days
 FEATURES = [
     "recency_days",
-    "futures_ratio",
 ]
 
 # Features to apply additional log1p transform before StandardScaler
