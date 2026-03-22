@@ -29,6 +29,7 @@ N_CLUSTERS = 10              # K for K-Means (try 3–10)
 FEATURES = [
     "volume_per_order",
     "total_volume",
+    "active_order_ratio",
 ]
 
 # Which features to log1p-transform before scaling (right-skewed distributions)
