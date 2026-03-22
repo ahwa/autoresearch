@@ -1,1 +1,15 @@
 commit	composite_score	bic	n_components	n_users	status	description
+d851cd8	-0.128841	121083.74	6	14141	keep	GMM covariance=tied k=6 silhouette 0.209 vs full k=8
+a233a24	-0.179949	107582.57	12	14141	keep	GMM tied k=3-12 BIC still decreasing
+830ab88	-0.215560	104700.46	12	14141	keep	log_features trimmed no double-log unique_symbols/tenure_days
+72d999f	-0.215814	98492.95	15	14141	keep	tied k=3-16 best-k=15 BIC plateaus at 15
+02bac68	-0.257194	99399.93	16	14141	keep	swap log_total_volume→log_avg_trade_size silhouette 0.374
+8af8c66	-0.259997	95381.36	17	14141	keep	k=3-17 log_avg_trade_size tied BIC still decreasing
+7c277d9	-0.271975	11575.41	17	14141	keep	3 features recency+log_avg+futures tied k=3-17
+bb49dd7	-0.336082	32273.43	17	14141	keep	3 features recency+log_avg+maker churn_sep 5.63
+9e068f5	-0.642225	-5426.42	17	14141	keep	2 features recency+maker silhouette 0.555 churn_sep 7.73
+fe1bd06	-0.716001	-7716.56	20	14141	keep	recency+maker k=3-20 churn_sep 9.50 BIC still decreasing
+21a1eef	-0.734499	-12001.60	29	14141	keep	recency+maker k=3-30 best-k=29 churn_sep 14.0
+36aadc1	-0.784148	-44917.41	30	14141	keep	recency+futures_ratio tied k=3-30 silhouette 0.640
+553391e	-0.784175	-45297.41	30	14141	keep	N_INIT=15 recency+futures k=3-30 silhouette 0.640
+75f644d	-0.787795	-45476.69	30	14141	keep	N_INIT=20 recency+futures k=3-30 silhouette 0.646
