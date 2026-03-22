@@ -1,0 +1,30 @@
+  k=3  BIC=33597.94  converged=True
+  k=4  BIC=4795.93  converged=True
+  k=5  BIC=-8421.67  converged=True
+  k=6  BIC=-23747.14  converged=True
+  k=7  BIC=-48434.06  converged=True
+  k=8  BIC=-68353.44  converged=True
+---
+composite_score:    -0.056396
+silhouette:         0.067244
+bic:                -68353.44
+churn_separation:   0.401236
+n_components:       8
+n_users:            14141
+cluster_sizes:      [2850, 2389, 2160, 1976, 1793, 1466, 943, 564]
+training_seconds:   8.0
+total_seconds:      9.5
+features_used:      6
+bic_by_k:           {3: np.float64(33597.94), 4: np.float64(4795.93), 5: np.float64(-8421.67), 6: np.float64(-23747.14), 7: np.float64(-48434.06), 8: np.float64(-68353.44)}
+
+--- Cluster Profiles (mean feature values) ---
+         recency_days  log_total_volume_usdt  futures_ratio  maker_ratio  unique_symbols  tenure_days
+cluster                                                                                              
+0              15.627                 11.104          0.999        0.980           5.862       59.104
+1              34.019                  5.645          0.000        0.312           2.039       19.063
+2              35.314                  8.743          1.000        0.543           1.000       19.363
+3              31.069                  5.146          0.000        0.994           1.000       37.109
+4               0.000                  8.100          0.000        0.993           1.756       90.735
+5              13.935                  9.938          0.671        0.758           8.027       56.900
+6               0.821                  7.532          0.000        0.490           7.005       86.745
+7              21.583                 10.992          1.000        0.212          10.026       41.400

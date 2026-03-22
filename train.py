@@ -31,6 +31,7 @@ FEATURES = [
     "total_volume",
     "active_order_ratio",
     "tenure_days",
+    "total_grid_profit",
 ]
 
 # Which features to log1p-transform before scaling (right-skewed distributions)
