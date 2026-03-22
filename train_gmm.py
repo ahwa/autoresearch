@@ -52,8 +52,6 @@ LOG_FEATURES = [
     "total_trades",
     "active_days",
     "trade_frequency",
-    "unique_symbols",
-    "tenure_days",
 ]
 
 # Metric weights for composite score (same formula as prepare.py for cross-pipeline comparability)
