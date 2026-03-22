@@ -25,7 +25,7 @@ N_COMPONENTS_MIN = 3
 N_COMPONENTS_MAX = 8
 
 # Covariance structure: 'full' | 'tied' | 'diag' | 'spherical'
-GMM_COVARIANCE_TYPE = "full"
+GMM_COVARIANCE_TYPE = "tied"
 
 # Number of random initializations per K (higher = more stable, slower)
 GMM_N_INIT = 5
