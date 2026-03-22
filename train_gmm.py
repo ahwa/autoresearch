@@ -28,7 +28,7 @@ N_COMPONENTS_MAX = 20
 GMM_COVARIANCE_TYPE = "tied"
 
 # Number of random initializations per K (higher = more stable, slower)
-GMM_N_INIT = 20
+GMM_N_INIT = 30
 
 # Max EM iterations per initialization
 GMM_MAX_ITER = 200
