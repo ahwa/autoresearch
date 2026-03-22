@@ -39,7 +39,7 @@ GMM_MAX_ITER = 200
 #            recency_days, tenure_days
 FEATURES = [
     "recency_days",
-    "log_total_volume_usdt",
+    "log_avg_trade_size",
     "futures_ratio",
     "maker_ratio",
     "unique_symbols",
