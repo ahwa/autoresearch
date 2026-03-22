@@ -30,7 +30,6 @@ FEATURES = [
     "recency_days",
     "order_count",
     "total_investment",
-    "total_grid_profit",
 ]
 
 # Which features to log1p-transform before scaling (right-skewed distributions)
