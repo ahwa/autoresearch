@@ -45,8 +45,8 @@ KMEANS_N_INIT = 10           # number of restarts (higher = more stable, slower)
 KMEANS_MAX_ITER = 300
 
 # Metric weights (must sum to 1.0; fixed in compute_composite_score but exposed here for clarity)
-SILHOUETTE_WEIGHT = 0.01
-CHURN_WEIGHT = 0.99
+SILHOUETTE_WEIGHT = 0.001
+CHURN_WEIGHT = 0.999
 
 # ---------------------------------------------------------------------------
 # Setup
