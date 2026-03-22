@@ -19,7 +19,7 @@ from prepare import load_user_features, compute_composite_score
 # HYPERPARAMETERS — agent edits this section
 # ---------------------------------------------------------------------------
 
-N_CLUSTERS = 6               # K for K-Means (try 3–10)
+N_CLUSTERS = 7               # K for K-Means (try 3–10)
 
 # Feature columns to use from the loaded DataFrame.
 # Available: recency_days, order_count, tenure_days, active_order_ratio,
