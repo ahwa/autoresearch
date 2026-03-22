@@ -21,8 +21,8 @@ from prepare_hive import load_hive_features
 # ---------------------------------------------------------------------------
 
 # Range of components to evaluate; best K selected by BIC (lower = better)
-N_COMPONENTS_MIN = 9
-N_COMPONENTS_MAX = 9
+N_COMPONENTS_MIN = 11
+N_COMPONENTS_MAX = 11
 
 # Covariance structure: 'full' | 'tied' | 'diag' | 'spherical'
 GMM_COVARIANCE_TYPE = "tied"
