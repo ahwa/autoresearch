@@ -39,7 +39,6 @@ GMM_MAX_ITER = 200
 #            recency_days, tenure_days
 FEATURES = [
     "recency_days",
-    "log_avg_trade_size",
     "maker_ratio",
 ]
 
