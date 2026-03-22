@@ -1,114 +1,173 @@
-# autoresearch
+# autoresearch — User Segmentation for Churn Reduction
 
-This is an experiment to have the LLM do its own research.
+This is an autonomous ML research experiment. The goal is to find the best K-Means
+user segmentation of Pionex brokerage users based on their trading patterns, with the
+core business objective of improving user retention and reducing churn.
+
+## Context
+
+Pionex users trade via automated bots (Future Grid, Spot Grid, Hedge Grid, Copy Bot, etc.).
+Users who stop running bots ("churn") are the retention target.
+We segment ~26k users by their bot-trading patterns (Aug–Oct 2024), then optimize for
+segments that cleanly separate churned vs. active users — enabling targeted retention campaigns.
+
+**Data source:** `rs_prod.tradeservice.trade_ddb_orderstatus`, window Aug–Oct 2024.
+26,101 users, 20.7% churned (inactive >30 days before Oct 31, 2024).
+
+**The metric to minimize: `composite_score`** (lower = better)
+```
+composite_score = -(0.6 * silhouette_score + 0.4 * churn_separation_normalized)
+```
+- `silhouette_score`: measures cluster quality (compactness + separation), range [-1, 1]
+- `churn_separation`: how distinctly clusters differ on user recency (days since last order)
+- `churn_separation_normalized`: capped at 1.0 (raw value / 10)
 
 ## Setup
 
 To set up a new experiment, work with the user to:
 
-1. **Agree on a run tag**: propose a tag based on today's date (e.g. `mar5`). The branch `autoresearch/<tag>` must not already exist — this is a fresh run.
+1. **Agree on a run tag**: propose a tag based on today's date (e.g. `seg-mar21`).
+   The branch `autoresearch/<tag>` must not already exist.
 2. **Create the branch**: `git checkout -b autoresearch/<tag>` from current master.
-3. **Read the in-scope files**: The repo is small. Read these files for full context:
+3. **Read the in-scope files**:
    - `README.md` — repository context.
-   - `prepare.py` — fixed constants, data prep, tokenizer, dataloader, evaluation. Do not modify.
-   - `train.py` — the file you modify. Model architecture, optimizer, training loop.
-4. **Verify data exists**: Check that `~/.cache/autoresearch/` contains data shards and a tokenizer. If not, tell the human to run `uv run prepare.py`.
-5. **Initialize results.tsv**: Create `results.tsv` with just the header row. The baseline will be recorded after the first run.
-6. **Confirm and go**: Confirm setup looks good.
+   - `prepare.py` — fixed constants, data fetch, feature engineering, evaluation harness. **Do not modify.**
+   - `train.py` — the file you modify. Feature selection, K-Means configuration.
+4. **Verify data exists**: Check `~/.cache/autoresearch/user_features.parquet` exists.
+   If not, tell the human to run `uv run prepare.py` (requires Superset credentials).
+   They can also run `uv run prepare.py --check` to verify and see statistics.
+5. **Initialize results.tsv**: Create `results.tsv` with just the header row.
+6. **Confirm and go**.
 
 Once you get confirmation, kick off the experimentation.
 
 ## Experimentation
 
-Each experiment runs on a single GPU. The training script runs for a **fixed time budget of 5 minutes** (wall clock training time, excluding startup/compilation). You launch it simply as: `uv run train.py`.
+Each experiment is fast — clustering runs in 10–120 seconds on cached features.
 
 **What you CAN do:**
-- Modify `train.py` — this is the only file you edit. Everything is fair game: model architecture, optimizer, hyperparameters, training loop, batch size, model size, etc.
+- Modify `train.py` — this is the only file you edit. Everything in the HYPERPARAMETERS
+  section is fair game:
+  - `N_CLUSTERS` (integer 3–10): number of segments
+  - `FEATURES` (list of column names): which user features to cluster on
+  - `LOG_FEATURES` (list): which features to log1p-transform before clustering
+  - `KMEANS_INIT` (`'k-means++'` or `'random'`): centroid initialization strategy
+  - `KMEANS_N_INIT` (integer): number of K-Means restarts for stability
+  - `KMEANS_MAX_ITER` (integer): convergence budget
+  - `SILHOUETTE_WEIGHT` / `CHURN_WEIGHT` (floats, must sum to 1.0): metric balance
 
 **What you CANNOT do:**
-- Modify `prepare.py`. It is read-only. It contains the fixed evaluation, data loading, tokenizer, and training constants (time budget, sequence length, etc).
-- Install new packages or add dependencies. You can only use what's already in `pyproject.toml`.
-- Modify the evaluation harness. The `evaluate_bpb` function in `prepare.py` is the ground truth metric.
+- Modify `prepare.py`. It is read-only. It contains the fixed data loading, feature
+  engineering, and evaluation harness.
+- Rename or change the output field names (the grep depends on `composite_score:`).
+- Add new Python packages.
 
-**The goal is simple: get the lowest val_bpb.** Since the time budget is fixed, you don't need to worry about training time — it's always 5 minutes. Everything is fair game: change the architecture, the optimizer, the hyperparameters, the batch size, the model size. The only constraint is that the code runs without crashing and finishes within the time budget.
+**Available features** (from the cached parquet, one row per user):
+- `recency_days` — days since last bot order (R in RFM; high = likely churned)
+- `order_count` — total bot orders placed in window (F in RFM)
+- `total_investment` — sum of capital invested across all orders in USDT (M in RFM)
+- `total_volume` — total trading volume generated by bots
+- `total_grid_profit` — cumulative grid profit in USDT
+- `total_realized_profit` — cumulative realized P&L in USDT
+- `futures_ratio` — fraction of orders that are futures-type (0=all spot, 1=all futures)
+- `bot_type_diversity` — number of distinct bot types used (1–4)
+- `tenure_days` — span from first to last order in window
+- `active_order_ratio` — fraction of orders still running (not closed/canceled)
+- `roi` — total_grid_profit / total_investment (profitability rate)
+- `volume_per_order` — average trading volume per order
 
-**VRAM** is a soft constraint. Some increase is acceptable for meaningful val_bpb gains, but it should not blow up dramatically.
+**The goal is simple: get the lowest composite_score.**
+Lower = better cluster quality AND better churn separation.
 
-**Simplicity criterion**: All else being equal, simpler is better. A small improvement that adds ugly complexity is not worth it. Conversely, removing something and getting equal or better results is a great outcome — that's a simplification win. When evaluating whether to keep a change, weigh the complexity cost against the improvement magnitude. A 0.001 val_bpb improvement that adds 20 lines of hacky code? Probably not worth it. A 0.001 val_bpb improvement from deleting code? Definitely keep. An improvement of ~0 but much simpler code? Keep.
+**Simplicity criterion**: prefer fewer features with equal score. A 0.001 improvement
+adding 5 features? Marginal. A 0.01 improvement from 2 well-chosen features? Keep.
 
-**The first run**: Your very first run should always be to establish the baseline, so you will run the training script as is.
+**The first run**: Always run the baseline first (unmodified `train.py`).
 
 ## Output format
 
-Once the script finishes it prints a summary like this:
-
 ```
 ---
-val_bpb:          0.997900
-training_seconds: 300.1
-total_seconds:    325.9
-peak_vram_mb:     45060.2
-mfu_percent:      39.80
-total_tokens_M:   499.6
-num_steps:        953
-num_params_M:     50.3
-depth:            8
+composite_score:    -0.452100
+silhouette:         0.412300
+churn_separation:   8.932000
+n_clusters:         5
+n_users:            124532
+pct_churned:        0.3241
+cluster_sizes:      [45231, 32100, 21045, 15890, 10266]
+training_seconds:   12.3
+total_seconds:      14.1
+features_used:      6
 ```
 
-Note that the script is configured to always stop after 5 minutes, so depending on the computing platform of this computer the numbers might look different. You can extract the key metric from the log file:
-
+Extract the key metric:
+```bash
+grep "^composite_score:" run.log
 ```
-grep "^val_bpb:" run.log
+
+If the grep output is empty, the run crashed. Read the error:
+```bash
+tail -n 50 run.log
 ```
 
 ## Logging results
 
-When an experiment is done, log it to `results.tsv` (tab-separated, NOT comma-separated — commas break in descriptions).
-
-The TSV has a header row and 5 columns:
+Log to `results.tsv` (tab-separated, NOT comma-separated — commas break in descriptions).
 
 ```
-commit	val_bpb	memory_gb	status	description
+commit	composite_score	memory_gb	status	description
 ```
 
-1. git commit hash (short, 7 chars)
-2. val_bpb achieved (e.g. 1.234567) — use 0.000000 for crashes
-3. peak memory in GB, round to .1f (e.g. 12.3 — divide peak_vram_mb by 1024) — use 0.0 for crashes
+1. git commit hash (7 chars)
+2. composite_score (e.g. -0.452100) — use 0.000000 for crashes
+3. memory_gb — use 0.0 (no GPU; just log 0.0)
 4. status: `keep`, `discard`, or `crash`
-5. short text description of what this experiment tried
+5. short description (no commas)
 
 Example:
-
 ```
-commit	val_bpb	memory_gb	status	description
-a1b2c3d	0.997900	44.0	keep	baseline
-b2c3d4e	0.993200	44.2	keep	increase LR to 0.04
-c3d4e5f	1.005000	44.0	discard	switch to GeLU activation
-d4e5f6g	0.000000	0.0	crash	double model width (OOM)
+commit	composite_score	memory_gb	status	description
+a1b2c3d	-0.380000	0.0	keep	baseline k=5 RFM+bot+diversity
+b2c3d4e	-0.421000	0.0	keep	add tenure_days and trade_freq
+c3d4e5f	-0.375000	0.0	discard	k=8 too many clusters
+d4e5f6g	-0.440000	0.0	keep	k=6 with volume_per_active_day
 ```
 
 ## The experiment loop
 
-The experiment runs on a dedicated branch (e.g. `autoresearch/mar5` or `autoresearch/mar5-gpu0`).
-
 LOOP FOREVER:
 
-1. Look at the git state: the current branch/commit we're on
-2. Tune `train.py` with an experimental idea by directly hacking the code.
-3. git commit
-4. Run the experiment: `uv run train.py > run.log 2>&1` (redirect everything — do NOT use tee or let output flood your context)
-5. Read out the results: `grep "^val_bpb:\|^peak_vram_mb:" run.log`
-6. If the grep output is empty, the run crashed. Run `tail -n 50 run.log` to read the Python stack trace and attempt a fix. If you can't get things to work after more than a few attempts, give up.
-7. Record the results in the tsv (NOTE: do not commit the results.tsv file, leave it untracked by git)
-8. If val_bpb improved (lower), you "advance" the branch, keeping the git commit
-9. If val_bpb is equal or worse, you git reset back to where you started
+1. Check git state (branch and current commit).
+2. Modify `train.py` HYPERPARAMETERS section with one experimental idea.
+3. `git commit -am "description of change"`
+4. Run: `uv run train.py > run.log 2>&1`
+5. Read results: `grep "^composite_score:" run.log`
+6. If grep is empty → crashed. Read `tail -n 50 run.log`. Fix if trivial, else log crash and revert.
+7. Log to results.tsv.
+8. If `composite_score` improved (more negative) → keep the commit.
+9. If equal or worse → `git reset --hard HEAD~1`
 
-The idea is that you are a completely autonomous researcher trying things out. If they work, keep. If they don't, discard. And you're advancing the branch so that you can iterate. If you feel like you're getting stuck in some way, you can rewind but you should probably do this very very sparingly (if ever).
+**Timeout**: Each run should finish in under 3 minutes. If it hangs, kill it (treat as crash).
 
-**Timeout**: Each experiment should take ~5 minutes total (+ a few seconds for startup and eval overhead). If a run exceeds 10 minutes, kill it and treat it as a failure (discard and revert).
+**Crashes**: Fix typos/import errors and re-run. If fundamentally broken, log as crash and move on.
 
-**Crashes**: If a run crashes (OOM, or a bug, or etc.), use your judgment: If it's something dumb and easy to fix (e.g. a typo, a missing import), fix it and re-run. If the idea itself is fundamentally broken, just skip it, log "crash" as the status in the tsv, and move on.
+**Ideas to explore** (in roughly increasing complexity):
+- Vary `N_CLUSTERS` from 3 to 8 and find the sweet spot
+- Try removing features one at a time to find the minimal effective set
+- Add `tenure_days` — long-tenured vs new churned users
+- Add `roi` — profitable bots may retain users; loss-making may churn them
+- Add `active_order_ratio` — users with active bots are less likely to churn
+- Try `total_realized_profit` instead of `total_grid_profit`
+- Try `volume_per_order` — high-volume-per-order = power users
+- Try removing `futures_ratio` if all users are similar (78% futures mean it may not discriminate)
+- Vary `LOG_FEATURES` — what if `total_grid_profit` is not log-transformed?
+- Try `KMEANS_N_INIT = 20` for more stable centroids
+- Try `KMEANS_INIT = 'random'` (can escape local optima)
+- Adjust `SILHOUETTE_WEIGHT` / `CHURN_WEIGHT` ratio (e.g. 0.3/0.7 — more churn focus)
+- Try just 3 features: recency_days + total_investment + order_count (pure RFM)
 
-**NEVER STOP**: Once the experiment loop has begun (after the initial setup), do NOT pause to ask the human if you should continue. Do NOT ask "should I keep going?" or "is this a good stopping point?". The human might be asleep, or gone from a computer and expects you to continue working *indefinitely* until you are manually stopped. You are autonomous. If you run out of ideas, think harder — read papers referenced in the code, re-read the in-scope files for new angles, try combining previous near-misses, try more radical architectural changes. The loop runs until the human interrupts you, period.
-
-As an example use case, a user might leave you running while they sleep. If each experiment takes you ~5 minutes then you can run approx 12/hour, for a total of about 100 over the duration of the average human sleep. The user then wakes up to experimental results, all completed by you while they slept!
+**NEVER STOP**: Once the experiment loop starts, do NOT ask the human to continue.
+Run indefinitely until manually stopped. If you run out of ideas, think harder —
+re-read the feature list, reconsider which features actually predict churn,
+look for combinations you haven't tried. With 10–60 second cycles you can run
+hundreds of experiments in 24 hours.
