@@ -27,7 +27,6 @@ N_CLUSTERS = 10              # K for K-Means (try 3–10)
 #            futures_ratio, bot_type_diversity, volume_per_order,
 #            total_realized_profit, active_orders, closed_orders
 FEATURES = [
-    "futures_ratio",
     "volume_per_order",
 ]
 
