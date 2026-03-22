@@ -31,7 +31,6 @@ FEATURES = [
     "order_count",
     "total_investment",
     "total_grid_profit",
-    "futures_ratio",
     "bot_type_diversity",
 ]
 
