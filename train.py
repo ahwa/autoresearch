@@ -28,7 +28,7 @@ N_CLUSTERS = 9               # K for K-Means (try 3–10)
 #            total_realized_profit, active_orders, closed_orders
 FEATURES = [
     "recency_days",
-    "total_investment",
+    "order_count",
 ]
 
 # Which features to log1p-transform before scaling (right-skewed distributions)
