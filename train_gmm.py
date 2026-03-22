@@ -40,7 +40,7 @@ GMM_MAX_ITER = 200
 FEATURES = [
     "recency_days",
     "log_avg_trade_size",
-    "futures_ratio",
+    "maker_ratio",
 ]
 
 # Features to apply additional log1p transform before StandardScaler
