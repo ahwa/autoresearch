@@ -31,7 +31,6 @@ FEATURES = [
     "order_count",
     "total_investment",
     "total_grid_profit",
-    "bot_type_diversity",
 ]
 
 # Which features to log1p-transform before scaling (right-skewed distributions)
