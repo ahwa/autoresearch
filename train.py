@@ -19,7 +19,7 @@ from prepare import load_user_features, compute_composite_score
 # HYPERPARAMETERS — agent edits this section
 # ---------------------------------------------------------------------------
 
-N_CLUSTERS = 4               # K for K-Means (try 3–10)
+N_CLUSTERS = 10              # K for K-Means (try 3–10)
 
 # Feature columns to use from the loaded DataFrame.
 # Available: recency_days, order_count, tenure_days, active_order_ratio,
@@ -27,7 +27,7 @@ N_CLUSTERS = 4               # K for K-Means (try 3–10)
 #            futures_ratio, bot_type_diversity, volume_per_order,
 #            total_realized_profit, active_orders, closed_orders
 FEATURES = [
-    "recency_days",
+    "futures_ratio",
 ]
 
 # Which features to log1p-transform before scaling (right-skewed distributions)
